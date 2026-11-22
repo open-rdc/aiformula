@@ -32,10 +32,12 @@ class EnvConfig:
     auto_reset: bool = False
     max_episode_sec: float = 300.0
     control_period_sec: float = 0.05
-    slope_s0: float = 3.0
-    lane_penalty_k: float = 3.0
-    departure_penalty: float = -200.0
-    intervention_penalty: float = -400.0
+    # ////////// 変更: 近さを slope ではなく「白線の基準点 x_ref とカメラ中央の距離」で決める
+    image_center_x: float = 320.0   # カメラ（白線マスク）の中央の列 [px]。マスク幅 640 の半分
+    center_dist_d0: float = 320.0   # この距離 [px] 以上離れていれば近さ 0（中央に来るほど 1）
+    lane_penalty_k: float = 0.3
+    departure_penalty: float = -5.0
+    intervention_penalty: float = -10.0
 
 class AiformulaEnv(gym.Env[np.ndarray, np.ndarray]):
     metadata = {"render_modes": [], "render_fps": 50}
@@ -171,12 +173,15 @@ class AiformulaEnv(gym.Env[np.ndarray, np.ndarray]):
         d = msg.data
         if len(d) < 10:
             return
-        self.lane_closeness = (self._closeness(d[0], d[2]), self._closeness(d[5], d[7]))
+        # ////////// 変更: [valid, x_ref, slope, var_x, var_slope] × 左右 のうち valid と x_ref を使う
+        self.lane_closeness = (self._closeness(d[0], d[1]), self._closeness(d[5], d[6]))
 
-    def _closeness(self, valid: float, slope: float) -> float:
-        if valid < 0.5 or not math.isfinite(slope):
+    def _closeness(self, valid: float, x_ref: float) -> float:
+        """白線の基準点（y_ref 行での x）がカメラ中央に近いほど 1、center_dist_d0 以上離れていれば 0。未検出は 0。"""
+        if valid < 0.5 or not math.isfinite(x_ref):
             return 0.0
-        return float(np.clip(1.0 - abs(slope) / self.config.slope_s0, 0.0, 1.0))
+        dist = abs(x_ref - self.config.image_center_x)
+        return float(np.clip(1.0 - dist / self.config.center_dist_d0, 0.0, 1.0))  # ////////// 変更
 
     def _vectornav_velocity_callback(self, msg: TwistWithCovarianceStamped):
         self.current_velocity = msg.twist.twist.linear.x
@@ -223,7 +228,7 @@ class AiformulaEnv(gym.Env[np.ndarray, np.ndarray]):
         elif terminated:
             reward = self.config.departure_penalty
         else:
-            reward = float(self.current_velocity - self.config.lane_penalty_k * closeness)
+            reward = float((self.current_velocity / 10.0) - self.config.lane_penalty_k * closeness)
 
         info = {
             "velocity": self.current_velocity,

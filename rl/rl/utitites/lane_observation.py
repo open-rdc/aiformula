@@ -39,7 +39,7 @@ class ObserverConfig:
     gate_margin: float = 15.0
     ransac_iters: int = 60
     ransac_thresh: float = 6.0
-    min_inlier_ratio: float = 0.3
+    min_inlier_ratio: float = 0.6
     max_abs_slope: float = 4.0
     min_init_slope: float = 0.3
     max_slope_jump: float = 0.8

@@ -36,10 +36,10 @@ class LaneObservationNode(Node):
         self.Qos.history = rclpy.qos.HistoryPolicy.KEEP_LAST
 
         self.image_sub = message_filters.Subscriber(self, Image, '/perception/lane_mask', self.Qos)
-        self.imu_sub = message_filters.Subscriber(self, Imu, '/vectornav/imu', self.Qos)
-        self.odom_sub = message_filters.Subscriber(self, Odometry, '/odom', self.Qos)
+        # self.imu_sub = message_filters.Subscriber(self, Imu, '/vectornav/imu', self.Qos)
+        # self.odom_sub = message_filters.Subscriber(self, Odometry, '/odom', self.Qos)
 
-        self.ts = message_filters.ApproximateTimeSynchronizer([self.image_sub, self.imu_sub, self.odom_sub], self.Qos.depth, 0.1)
+        self.ts = message_filters.ApproximateTimeSynchronizer([self.image_sub], self.Qos.depth, 0.1)
         self.ts.registerCallback(self.callback)
 
         self.pub = self.create_publisher(Float32MultiArray, '/lane_observation', self.Qos)
@@ -47,7 +47,7 @@ class LaneObservationNode(Node):
         self.debug_pub = self.create_publisher(Image, '/lane_observation/debug', self.Qos)
         self.departure_pub = self.create_publisher(Int8, '/lane_departure', 10)
 
-    def callback(self, image_msg, imu_msg, odom_msg):
+    def callback(self, image_msg):
         if image_msg.encoding not in ('mono8', '8UC1'):
             self.get_logger().error(f'lane_mask は mono8 を想定しています: {image_msg.encoding}', throttle_duration_sec=5.0)
             return
