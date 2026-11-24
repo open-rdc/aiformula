@@ -3,6 +3,10 @@
 *.pyc
 *.pt
 
+*.pth
+*.onnx
+*.engine
+
 #ディレクトリで指定
 bin/
 logs/
@@ -14,12 +18,18 @@ build/
 install/
 log/
 
+test/
+
 simulator_old/
-e2e_planner/data/
-e2e_planner/runs/
+planning/e2e_planner/data/
+planning/e2e_planner/runs/
+learning/runs/
+learning/tests/
+docs/
 #ファイル名で指定
 AGENTS.md
 .codex
 *project.md
 
 #例外ファイルを指定
+/vectornav/
