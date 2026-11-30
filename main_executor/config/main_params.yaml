@@ -209,7 +209,7 @@ path_smoother_node:
 controller_server_node:
   ros__parameters:
     interval_ms  : 50
-    controller_plugin  : "trajectory_follower::PidMpcPlugin"
+    controller_plugin  : "trajectory_follower::FixedPurePursuitPlugin"
     a_min              : -4.0
     velocity_preview_time : 0.3
     pure_pursuit:
