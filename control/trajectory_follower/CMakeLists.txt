@@ -33,6 +33,12 @@ ament_auto_add_library(pure_pursuit_plugin SHARED
 target_compile_features(pure_pursuit_plugin PUBLIC cxx_std_17)
 target_link_libraries(pure_pursuit_plugin speed_path_lookup)
 
+ament_auto_add_library(fixed_pure_pursuit_plugin SHARED
+  src/plugins/fixed_pure_pursuit_plugin.cpp
+)
+target_compile_features(fixed_pure_pursuit_plugin PUBLIC cxx_std_17)
+target_link_libraries(fixed_pure_pursuit_plugin speed_path_lookup)
+
 ament_auto_add_library(pid_mpc_plugin SHARED
   src/plugins/pid_mpc_plugin.cpp
 )

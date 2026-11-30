@@ -216,6 +216,7 @@ controller_server_node:
       lookahead_gain         : 1.2
       lookahead_min_distance : 3.0
       lookahead_max_distance : 5.0
+      fixed_lookahead_distance : 4.0 # FixedPurePursuitPlugin 用の固定先読み距離 [m]
       steered_gain       : 1.8
     mpc:
       longitudinal:

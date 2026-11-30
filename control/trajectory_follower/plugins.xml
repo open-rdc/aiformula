@@ -5,6 +5,12 @@
       <description>Pure Pursuit controller plugin</description>
     </class>
   </library>
+  <library path="fixed_pure_pursuit_plugin">
+    <class type="trajectory_follower::FixedPurePursuitPlugin"
+           base_class_type="trajectory_follower::ControllerPlugin">
+      <description>Pure Pursuit controller plugin with fixed lookahead distance</description>
+    </class>
+  </library>
   <library path="pid_mpc_plugin">
     <class type="trajectory_follower::PidMpcPlugin"
            base_class_type="trajectory_follower::ControllerPlugin">
