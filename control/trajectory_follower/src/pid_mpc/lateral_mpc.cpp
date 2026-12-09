@@ -81,7 +81,8 @@ double LateralMpc::computeSteering(
     const int N = params_.horizon;
     const double dt = params_.prediction_dt;
     const double V = std::max(v, params_.min_predict_speed);
-    const double L = params_.wheelbase;
+    // アンダーステア: 定常で r = V·δ/(L + K_us·V²) になるよう実効ホイールベースを伸ばす
+    const double L = params_.wheelbase + params_.understeer_gradient * V * V;
     const double tau = params_.steer_tau;
     const double ds = V * dt;
 

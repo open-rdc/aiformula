@@ -36,6 +36,7 @@ void PidMpcPlugin::initialize(
 
     LateralMpcParams lat;
     lat.wheelbase = params->get_parameter("wheelbase").as_double();
+    lat.understeer_gradient = params->get_parameter("mpc.lateral.understeer_gradient").as_double();
     lat.steer_tau = params->get_parameter("mpc.lateral.steer_tau").as_double();
     lat.steer_limit = utils::dtor(params->get_parameter("steering_max.pos").as_double());
     lat.weight_lat_error = params->get_parameter("mpc.lateral.weight_lat_error").as_double();

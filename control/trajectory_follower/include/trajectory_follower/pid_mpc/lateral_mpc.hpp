@@ -10,6 +10,7 @@ namespace trajectory_follower
 struct LateralMpcParams
 {
     double wheelbase;
+    double understeer_gradient;  // K_us [s^2/m]: 実効ホイールベース L + K_us·V² (速いほど曲がりにくい)
     double steer_tau;
     double steer_limit;
     double weight_lat_error;

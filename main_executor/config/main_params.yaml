@@ -228,6 +228,7 @@ controller_server_node:
         horizon                       : 20
         prediction_dt                 : 0.1
         min_predict_speed             : 0.5
+        understeer_gradient           : 0.0194  # 1027 bag から推定 (aiformula-experiments docs/2026-12-08-mpc-dynamics-model-compare.md)
         steer_tau                     : 0.15
         input_delay                   : 0.1
         curvature_smoothing_m         : 4.0
