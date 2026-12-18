@@ -40,7 +40,7 @@ def generate_launch_description():
             '/obstacle/imu@sensor_msgs/msg/Imu@gz.msgs.IMU',
             '/cmd_vel_obstacle@geometry_msgs/msg/Twist@gz.msgs.Twist',
             '/gnss_path@geometry_msgs/msg/PoseArray[ignition.msgs.Pose_V',
-            '/origin_gnss_path@geometry_msgs/msg/PoseArray[ignition.msgs.Pose_V'
+            '/origin_gnss_path@geometry_msgs/msg/PoseArray[ignition.msgs.Pose_V',
             '/cmd_vel_twists@geometry_msgs/msg/Twist@gz.msgs.Twist',
             '/caster_reel_position_cmd@std_msgs/msg/Float64@gz.msgs.Double',
             '/caster_orientation@std_msgs/msg/Float64@gz.msgs.Double'

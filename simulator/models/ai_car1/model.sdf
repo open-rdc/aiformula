@@ -17,15 +17,8 @@
       <topic>cmd_vel_twists</topic>
       <odom_topic>odom</odom_topic>
     </plugin>
-    <plugin
-<<<<<<< HEAD
-        filename="libignition-gazebo-imu-system.so"
-        name="ignition::gazebo::systems::Imu">
-    </plugin>
-    <plugin
-        filename="ignition-gazebo-sensors-system"
-        name="ignition::gazebo::systems::Sensors">
-=======
+    <!-- Imu / Sensors システムは world 側で読み込む（重複させると描画初期化が二重になりクラッシュする） -->
+    <!-- <plugin
       filename="gz_ros2_control-system"
       name="gz_ros2_control::GazeboSimROS2ControlPlugin">
       <robot_param>robot_description</robot_param>
@@ -35,8 +28,7 @@
       <ros>
         <remapping>/caster_yaw_position_controller/commands:=/cmd_caster</remapping>
       </ros>
->>>>>>> origin/deploy
-    </plugin>
+    </plugin> -->
 
     <plugin
         filename="CasterControl"
