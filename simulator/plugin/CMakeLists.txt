@@ -22,6 +22,9 @@ find_package(ignition-gazebo6 REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_srvs REQUIRED)
 
+add_library(CasterControl SHARED
+  CasterControl.cc
+)
 
 add_library(PathPublisher SHARED
   PathPublisher.cc
@@ -40,6 +43,12 @@ add_library(LightControl SHARED
 
 add_library(PylonControl SHARED
   PylonControl.cc
+)
+
+target_include_directories(CasterControl PRIVATE
+  .
+  ${PROJ_INCLUDE_DIRS}
+  ${EIGEN3_INCLUDE_DIRS}
 )
 
 target_include_directories(PathPublisher PRIVATE
@@ -64,6 +73,15 @@ target_include_directories(LightControl PRIVATE
 target_include_directories(PylonControl PRIVATE
   .
   ${PROJ_INCLUDE_DIRS}
+)
+
+target_link_libraries(CasterControl
+  PRIVATE
+    ignition-gazebo6::core
+    ignition-transport11::core
+    ignition-msgs8::core
+    ament_index_cpp::ament_index_cpp
+    ${PROJ_LIBRARIES}
 )
 
 target_link_libraries(PathPublisher
@@ -107,10 +125,11 @@ target_link_libraries(PylonControl
 )
 
 install(TARGETS 
+  CasterControl 
   PathPublisher 
   FollowPath
   ColorControl
   LightControl
   PylonControl
   DESTINATION lib
-)
+)  

@@ -1,6 +1,7 @@
 <?xml version="1.0" ?>
 <sdf version="1.5">
   <model name="ai_car1">
+  <self_collide>1</self_collide>
   <pose>0 0 0 0 0 0</pose>
 
   <!-- ignition plugin -->
@@ -13,10 +14,11 @@
       <wheel_separation>0.6</wheel_separation>
       <wheel_radius>0.127</wheel_radius>
       <odom_publish_frequency>30</odom_publish_frequency>
-      <topic>cmd_vel_twist</topic>
+      <topic>cmd_vel_twists</topic>
       <odom_topic>odom</odom_topic>
     </plugin>
-    <plugin
+    <!-- Imu / Sensors システムは world 側で読み込む（重複させると描画初期化が二重になりクラッシュする） -->
+    <!-- <plugin
       filename="gz_ros2_control-system"
       name="gz_ros2_control::GazeboSimROS2ControlPlugin">
       <robot_param>robot_description</robot_param>
@@ -26,21 +28,20 @@
       <ros>
         <remapping>/caster_yaw_position_controller/commands:=/cmd_caster</remapping>
       </ros>
-    </plugin>
+    </plugin> -->
 
-    <ros2_control name="gz_ros2_control" type="system">
-      <hardware>
-        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
-      </hardware>
-      <joint name="caster_yaw_wheel">
-        <command_interface name="position">
-          <param name="min">-0.26</param>
-          <param name="max">0.26</param>
-        </command_interface>
-        <state_interface name="position"/>
-        <state_interface name="velocity"/>
-      </joint>
-    </ros2_control>
+    <plugin
+        filename="CasterControl"
+        name="ignition::gazebo::CasterControl">
+        <pulley_joint>pulley_joint</pulley_joint>
+        <rotator_joint>rotator_joint</rotator_joint>
+        <subtopic>caster_reel_position_cmd</subtopic>
+        <pubtopic>caster_orientation</pubtopic>
+        <k_spring>615000</k_spring>
+        <alpha>0.262</alpha>
+        <pulley_radius>0.020</pulley_radius>
+        <rotator_radius>0.032</rotator_radius>
+    </plugin>
 
     <!-- chassis -->
 
@@ -60,7 +61,7 @@
       </inertial>
 
       <visual name='visual'>
-        <pose>0 0 0 0 0 3.14159</pose>
+        <pose>0 0 0 0 0 3.14</pose>
         <geometry>
           <mesh>
             <uri>package://simulator/models/ai_car1/meshes/AIF_body.dae</uri>
@@ -70,7 +71,7 @@
       </visual>
 
       <collision name='collision'>
-        <pose>0 0 0 0 0 3.14159</pose>
+        <pose>0 0 0 0 0 3.14</pose>
         <geometry>
           <mesh>
             <uri>package://simulator/models/ai_car1/meshes/AIF_body.dae</uri>
@@ -78,7 +79,11 @@
         </geometry>
         <surface>
           <contact>
+<<<<<<< HEAD
+            <collide_bitmask>0x04</collide_bitmask>
+=======
             <collide_bitmask>0x03</collide_bitmask>
+>>>>>>> origin/deploy
           </contact>
         </surface>
       </collision>
@@ -111,17 +116,36 @@
         </geometry>
       </visual>
       <collision name='collision'>
+        <pose>0 0 0 0 1.57 0</pose>
         <geometry>
-        <pose>0 -0.3 0 1.57 0 1.57</pose>
-          <mesh>
+          <!-- <mesh>
             <uri>package://simulator/models/ai_car1/meshes/tire.dae</uri>
             <scale>0.0625 0.127 0.127</scale>
           </mesh>
+        </geometry> -->
+          <cylinder>
+            <radius>0.12</radius>
+            <length>0.04</length>
+          </cylinder>
         </geometry>
         <surface>
           <contact>
+<<<<<<< HEAD
+            <collide_bitmask>0x01</collide_bitmask>
+          </contact>
+          <friction>
+            <ode>
+              <mu>3.0</mu>
+              <mu2>1.0</mu2>
+              <fdir1>1 0 0</fdir1>
+              <slip1>0.01</slip1>
+              <slip2>0.01</slip2>
+            </ode>
+          </friction>
+=======
             <collide_bitmask>0x03</collide_bitmask>
           </contact>
+>>>>>>> origin/deploy
         </surface>
       </collision>
     </link>
@@ -154,10 +178,32 @@
       </visual>
 
       <collision name='collision'>
+        <pose>0 0 0 0 1.57 0</pose>
         <geometry>
-        <pose>0 0.3 0 1.57 0 1.57</pose>
-          <mesh>
+          <!-- <mesh>
             <uri>package://simulator/models/ai_car1/meshes/tire.dae</uri>
+<<<<<<< HEAD
+            <scale>0.05 0.12 0.12</scale>
+          </mesh> -->
+          <cylinder>
+            <radius>0.12</radius>
+            <length>0.04</length>
+          </cylinder>
+        </geometry>
+        <surface>
+          <contact>
+            <collide_bitmask>0x01</collide_bitmask>
+          </contact>
+          <friction>
+            <ode>
+              <mu>3.0</mu>
+              <mu2>1.0</mu2>
+              <fdir1>1 0 0</fdir1>
+              <slip1>0.01</slip1>
+              <slip2>0.01</slip2>
+            </ode>
+          </friction>
+=======
             <scale>0.0625 0.127 0.127</scale>
           </mesh>
         </geometry>
@@ -165,6 +211,7 @@
           <contact>
             <collide_bitmask>0x03</collide_bitmask>
           </contact>
+>>>>>>> origin/deploy
         </surface>
       </collision>
     </link>
@@ -172,13 +219,117 @@
     <!-- caster wheel -->
 
     <frame name="caster_frame" attached_to='chassis'>
+<<<<<<< HEAD
+        <pose>-0.8 0 0 0 0 -1.57</pose>
+=======
         <pose>-0.733 0 -0.002 0 0 1.57</pose>
+>>>>>>> origin/deploy
     </frame>
 
-    <link name='caster_yaw'>
-      <pose relative_to='caster_frame'/>
+    <link name='rotator'>
+      <pose relative_to='caster_frame'>0 0.1 0.25 0 0 -1.57</pose>
       <inertial>
-        <mass>5.0</mass>
+        <mass>0.7</mass>
+        <inertia>
+          <ixx>0.001</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>0.001</iyy>
+          <iyz>0</iyz>
+          <izz>0.001</izz>
+        </inertia>
+      </inertial>
+
+      <visual name='visual'>
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>package://simulator/models/ai_car1/meshes/0522/rotater.stl</uri>
+            <scale>0.001 0.001 0.001</scale>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>1.0 0.0 1.0 1</ambient>   [ 環境光：黄色 ]
+          <diffuse>1.0 0.0 1.0 1</diffuse>   [ 拡散反射：黄色 ]
+          <specular>0.2 0.2 0.2 1</specular> [ 少し光沢 ]
+          <emissive>0 0 0 1</emissive>       [ 発光なし ]
+        </material>
+      </visual>
+
+      <!-- <collision name='collision'>
+        <geometry>
+          <mesh>
+            <uri>package://simulator/models/ai_car1/meshes/0522/rotater.stl</uri>
+            <scale>0.001 0.001 0.001</scale>
+          </mesh>
+        </geometry>
+        <surface>
+          <contact>
+            <collide_bitmask>0x01</collide_bitmask>
+          </contact>
+        </surface>
+      </collision> -->
+      <collision name='1'>
+        <pose>-0.0088 0.032 0.2 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.005 0.005 0.003</size>
+          </box>
+        </geometry>
+        <surface>
+          <contact>
+            <collide_bitmask>0x01</collide_bitmask>
+          </contact>
+        </surface>
+      </collision>
+
+      <collision name='2'>
+        <pose>-0.0088 -0.032 0.2 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.005 0.005 0.003</size>
+          </box>
+        </geometry>
+        <surface>
+          <contact>
+            <collide_bitmask>0x01</collide_bitmask>
+          </contact>
+        </surface>
+      </collision>
+
+      <collision name='3'>
+        <pose>0.018 -0.0305 0.2 0 0 0.17</pose>
+        <geometry>
+          <box>
+            <size>0.005 0.005 0.003</size>
+          </box>
+        </geometry>
+        <surface>
+          <contact>
+            <collide_bitmask>0x01</collide_bitmask>
+          </contact>
+        </surface>
+      </collision>
+
+      <collision name='4'>
+        <pose>0.018 0.0305 0.2 0 0 -0.17</pose>
+        <geometry>
+          <box>
+            <size>0.005 0.005 0.003</size>
+          </box>
+        </geometry>
+        <surface>
+          <contact>
+            <collide_bitmask>0x01</collide_bitmask>
+          </contact>
+        </surface>
+      </collision>
+    </link>
+
+    <link name='caster_yaw'>
+      <pose relative_to='rotator'>0 0 0 0 0 0</pose>
+      <inertial>
+        <mass>0.7</mass>
         <inertia>
           <ixx>0.001</ixx>
           <ixy>0</ixy>
@@ -191,7 +342,11 @@
     </link>
 
     <link name='caster'>
+<<<<<<< HEAD
+      <pose relative_to='caster_yaw'>0.1 0.0 -0.25 0 0 1.57</pose>
+=======
       <pose relative_to='caster_yaw'>0 0.04 0 0 0 0</pose>
+>>>>>>> origin/deploy
       <inertial>
         <mass>1.0</mass>
         <inertia>
@@ -215,9 +370,32 @@
       </visual>
 
       <collision name='collision'>
+        <pose>0 0 0 1.57 0 1.57</pose>
         <geometry>
-          <mesh>
+          <!-- <mesh>
             <uri>package://simulator/models/ai_car1/meshes/tire.dae</uri>
+<<<<<<< HEAD
+            <scale>0.1 0.1 0.1</scale>
+          </mesh> -->
+          <cylinder>
+            <radius>0.10</radius>
+            <length>0.08</length>
+          </cylinder>
+        </geometry>
+        <surface>
+          <contact>
+            <collide_bitmask>0x01</collide_bitmask>
+          </contact>
+          <friction>
+            <ode>
+              <mu>1.0</mu>
+              <mu2>1.0</mu2>
+              <fdir1>1 0 0</fdir1>
+              <slip1>0.01</slip1>
+              <slip2>0.01</slip2>
+            </ode>
+          </friction>
+=======
             <scale>0.1 0.125 0.125</scale>
           </mesh>
         </geometry>
@@ -225,6 +403,7 @@
           <contact>
             <collide_bitmask>0x0C</collide_bitmask>
           </contact>
+>>>>>>> origin/deploy
         </surface>
       </collision>
     </link>
@@ -238,7 +417,7 @@
       <axis>
         <xyz expressed_in='__model__'>0 1 0</xyz>
         <limit>
-          <effort>84.4</effort>
+          <effort>9.4</effort>
         </limit>
         <dynamics>
           <friction>0.9</friction>  <!-- 静止摩擦 -->
@@ -253,7 +432,7 @@
       <axis>
         <xyz expressed_in='__model__'>0 1 0</xyz>
         <limit>
-          <effort>84.4</effort>
+          <effort>9.4</effort>
         </limit>
         <dynamics>
           <friction>0.9</friction>  <!-- 静止摩擦 -->
@@ -261,22 +440,26 @@
       </axis>
     </joint>
 
-    <joint name='caster_yaw_wheel' type='revolute'>
+    <joint name='rotator_joint' type='revolute'>
       <parent>chassis</parent>
-      <child>caster_yaw</child>
+      <child>rotator</child>
       <axis>
         <xyz expressed_in='__model__'>0 0 1</xyz>
         <limit>
-          <lower>-0.26</lower>
-          <upper>0.26</upper>
-          <effort>1000000.0</effort>
+          <lower>-0.261</lower>
+          <upper>0.261</upper>
         </limit>
         <dynamics>
           <damping>10.0</damping>
-          <spring_stiffness>12.0</spring_stiffness>
-          <spring_reference>0.0</spring_reference>
+          <!-- <spring_stiffness>12.0</spring_stiffness>
+          <spring_reference>0.0</spring_reference> -->
         </dynamics>
       </axis>
+    </joint>
+
+    <joint name='caster_yaw_wheel' type='fixed'>
+      <parent>rotator</parent>
+      <child>caster_yaw</child>
     </joint>
 
     <joint name='caster_pitch_joint' type='revolute'>
@@ -338,7 +521,6 @@
         <xyz>0 0 1</xyz>
       </axis>
     </joint>
-
 
     <link name="camera_link">
       <pose relative_to="chassis">-0.008 0.0325 0.4277 0.00867605 -0.00346759 0.00624156</pose>
@@ -451,10 +633,37 @@
     <link name="gps_link">
       <sensor name="gps_sensor" type="navsat">
         <always_on>true</always_on>
-        <update_rate>5.0</update_rate>
+        <update_rate>1.0</update_rate>
         <topic>navsat</topic>
       </sensor>
     </link>
+
+    <!-- <plugin
+      filename="libgz-sim-joint-position-controller-system"
+      name="gz::sim::systems::JointPositionController">
+      <joint_name>motor_spin_joint</joint_name>
+      <topic>motor_spin_angle</topic>
+      <p_gain>20</p_gain>
+      <i_gain>0</i_gain>
+      <d_gain>0</d_gain>
+      <i_max>0</i_max>
+      <i_min>0</i_min>
+      <cmd_max>50</cmd_max>
+      <cmd_min>-50</cmd_min>
+    </plugin>
+    <plugin
+      filename="gz-sim-joint-state-publisher-system"
+      name="gz::sim::systems::JointStatePublisher">
+      <joint_name>motor_spin_joint</joint_name>
+      <topic>motor_spin_state</topic>
+    </plugin>
+    <plugin
+      filename="gz-sim-joint-state-publisher-system"
+      name="gz::sim::systems::JointStatePublisher">
+      <joint_name>caster_yaw_wheel</joint_name>
+      <topic>caster_yaw_angle</topic>
+    </plugin> -->
+
 
   </model>
 </sdf>
