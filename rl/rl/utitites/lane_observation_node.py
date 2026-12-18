@@ -8,9 +8,13 @@ from sensor_msgs.msg import Image, Imu
 from nav_msgs.msg import Odometry
 from std_msgs.msg import Float32MultiArray, Int8
 
-from rl.utitites.lane_departure import DepartureConfig, DepartureDetector
+from rl.utitites.lane_departure import NO_LINES_RESET, DepartureConfig, DepartureDetector
 from rl.utitites.lane_kf import KalmanConfig, LineKalmanFilter
 from rl.utitites.lane_observation import LaneObserver, ObserverConfig
+from std_srvs.srv import Empty
+
+LANE_NAMES = {1: '左レーン', 0: '右レーン'}
+
 
 
 class LaneObservationNode(Node):
@@ -27,7 +31,8 @@ class LaneObservationNode(Node):
         dep_cfg = DepartureConfig(**{
             k: type(v)(self.declare_parameter(k, v).value) for k, v in vars(DepartureConfig()).items()
         })
-        self.departure = DepartureDetector(dep_cfg, cfg)
+        current_state = 1
+        self.departure = DepartureDetector(dep_cfg, cfg, current_state)
         self.last_stamp = None
 
         self.Qos = rclpy.qos.QoSProfile(depth=10)
@@ -46,6 +51,28 @@ class LaneObservationNode(Node):
         self.state_pub = self.create_publisher(Float32MultiArray, '/lane_state', self.Qos)
         self.debug_pub = self.create_publisher(Image, '/lane_observation/debug', self.Qos)
         self.departure_pub = self.create_publisher(Int8, '/lane_departure', 10)
+
+        # 現在のレーンをログに出す間隔 [s]。0 以下なら変わったときだけ出す
+        self.lane_log_period = float(self.declare_parameter('lane_log_period', 1.0).value)
+
+        self.reset_service = self.create_service(Empty, '/lane_observation/reset', self._reset_callback)
+
+    def log_lane(self, lane_before):
+        """現在のレーン（current_state: 1=左, 0=右）をログに出す。変わったときはすぐ、それ以外は lane_log_period [s] ごと"""
+        lane = self.departure.current_state
+        text = f'current_lane={lane} ({LANE_NAMES.get(lane, "?")})'
+        if lane != lane_before:
+            self.get_logger().info(f'{text} <- {lane_before} ({LANE_NAMES.get(lane_before, "?")}) から変わりました')
+        elif self.lane_log_period > 0.0:
+            self.get_logger().info(text, throttle_duration_sec=self.lane_log_period)
+
+    def _reset_callback(self, request, response):
+        self.departure.reset(1)
+        for kf in self.filters:
+            kf.reset()  # 瞬間移動の前に追っていた線を捨てる
+        self.get_logger().info('リセット: current_state=1')
+        return response
+
 
     def callback(self, image_msg):
         if image_msg.encoding not in ('mono8', '8UC1'):
@@ -70,14 +97,20 @@ class LaneObservationNode(Node):
         self.state_pub.publish(state)
 
         events = [kf.pop_event() for kf in self.filters]
-        result = self.departure.check(*events, width=mask.shape[1], height=mask.shape[0])
+        lane_before = self.departure.current_state
+        result = self.departure.check(*events, width=mask.shape[1], height=mask.shape[0],
+                                       left_kf=self.filters[0], right_kf=self.filters[1], stamp=stamp)
         self.departure_pub.publish(Int8(data=result))
+        if result == NO_LINES_RESET:
+            self.get_logger().warn(f'左右どちらの白線も {self.departure.cfg.no_lines_timeout:.1f}s 追えなかったのでリセットしました'
+                                   f' (current_lane={self.departure.current_state})')
+        self.log_lane(lane_before)
         if any(e is not None for e in events):
             detail = ', '.join(
                 f'{side}: {e.reason} track={e.track_time:.2f}s x_ref={e.state[0]:.1f} slope={e.state[1]:.2f} '
                 f'x_bottom={self.departure.bottom_x(e, mask.shape[0]):.1f}'
                 for side, e in zip(('L', 'R'), events) if e is not None)
-            self.get_logger().info(f'lane_departure={result} ({detail})')
+            self.get_logger().info(f'lane_departure={result} current_lane={self.departure.current_state} ({detail})')
 
         if self.debug_pub.get_subscription_count() > 0:
             self.publish_debug(mask, obs, image_msg.header)

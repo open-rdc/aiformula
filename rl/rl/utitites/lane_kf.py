@@ -21,6 +21,8 @@ class LostEvent:
     reason: str
     state: np.ndarray
     track_time: float
+    # 最後に検出できてから見失いと判定するまでの時間 [s]（max_lost_frames 分の待ち）
+    lost_time: float = 0.0
 
 
 class LineKalmanFilter:
@@ -32,7 +34,7 @@ class LineKalmanFilter:
 
     def reset(self, reason: Optional[str] = None):
         if reason is not None and self.initialized:
-            self.event = LostEvent(reason, self.s.copy(), self.age_at_update)
+            self.event = LostEvent(reason, self.s.copy(), self.age_at_update, self.age - self.age_at_update)
         self.s: Optional[np.ndarray] = None
         self.P: Optional[np.ndarray] = None
         self.lost_frames = 0

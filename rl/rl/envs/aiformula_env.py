@@ -18,6 +18,9 @@ from steered_drive_msg.msg import SteeredDrive
 from cv_bridge import CvBridge
 from dataclasses import dataclass
 from typing import Optional, Tuple
+from std_srvs.srv import Empty
+
+from rl.utitites.lane_departure import NO_LINES_RESET
 
 @dataclass
 class EnvConfig:
@@ -38,6 +41,8 @@ class EnvConfig:
     lane_penalty_k: float = 0.3
     departure_penalty: float = -5.0
     intervention_penalty: float = -10.0
+    # 左右どちらの白線も一定時間追えなかった（/lane_departure が 6）ときの報酬。コースから大きく外れたとみなす
+    no_lines_penalty: float = -20.0
 
 class AiformulaEnv(gym.Env[np.ndarray, np.ndarray]):
     metadata = {"render_modes": [], "render_fps": 50}
@@ -69,6 +74,7 @@ class AiformulaEnv(gym.Env[np.ndarray, np.ndarray]):
         )
 
         self.cmd_publisher = self.node.create_publisher(SteeredDrive, '/cmd_vel', 10)
+        self.reset_client = self.node.create_client(Empty, '/lane_observation/reset')
 
         self.latest_image = np.zeros((1, 84, 84), dtype=np.float32)
         self.image_subscriber = self.node.create_subscription(
@@ -117,8 +123,18 @@ class AiformulaEnv(gym.Env[np.ndarray, np.ndarray]):
         self.spin_thread.start()
         self.next_step_time = time.monotonic()
 
+    def _reset_call(self):
+        if not self.reset_client.wait_for_service(timeout_sec=1.0):
+            self.node.get_logger().warn('/lane_observation/reset が見つかりません（lane_observation が起動していない？）')
+            return
+        future = self.reset_client.call_async(Empty.Request())
+        end = time.monotonic() + 1.0
+        while not future.done() and time.monotonic() < end:
+            time.sleep(0.01)
+
     def _departure_callback(self, msg: Int8):
-        if msg.data in (-1, 1):
+        # -1/1: 脱線, 6 (NO_LINES_RESET): 白線を見失ったまま一定時間たった。どちらもエピソードを終了する
+        if msg.data in (-1, 1, NO_LINES_RESET):
             self.departure = int(msg.data)
 
     def _autonomous_callback(self, msg: Bool):
@@ -197,6 +213,8 @@ class AiformulaEnv(gym.Env[np.ndarray, np.ndarray]):
         else:
             self._wait_for_autonomous(require_new_start=True)
         self._spin_for(self.config.settle_sec)
+        # 車が落ち着いてから白線観測をリセットする（瞬間移動で白線が飛んだときの見失いでレーン状態がずれないように）
+        self._reset_call()
         self.departure = 0
         self.episode_start = time.monotonic()
         self.next_step_time = self.episode_start
@@ -225,6 +243,8 @@ class AiformulaEnv(gym.Env[np.ndarray, np.ndarray]):
         closeness = max(self.lane_closeness)
         if intervened:
             reward = self.config.intervention_penalty
+        elif self.departure == NO_LINES_RESET:
+            reward = self.config.no_lines_penalty
         elif terminated:
             reward = self.config.departure_penalty
         else:

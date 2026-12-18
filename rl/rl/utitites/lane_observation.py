@@ -30,7 +30,7 @@ class LinePrior:
 
 @dataclass
 class ObserverConfig:
-    y_start: int = 240
+    y_start: int = 200
     y_end: int = 340
     y_ref: int = 330
     max_run_width: int = 45
@@ -40,8 +40,8 @@ class ObserverConfig:
     ransac_iters: int = 60
     ransac_thresh: float = 6.0
     min_inlier_ratio: float = 0.6
-    max_abs_slope: float = 4.0
-    min_init_slope: float = 0.3
+    max_abs_slope: float = 8.0
+    min_init_slope: float = 0.005
     max_slope_jump: float = 0.8
     var_x_floor: float = 4.0
 
