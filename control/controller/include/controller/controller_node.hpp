@@ -6,6 +6,7 @@
 #include <std_msgs/msg/bool.hpp>
 #include <std_msgs/msg/char.hpp>
 #include <std_msgs/msg/string.hpp>
+#include <std_srvs/srv/set_bool.hpp>
 #include <string>
 #include "steered_drive_msg/msg/steered_drive.hpp"
 
@@ -27,12 +28,14 @@ private:
 
     void _subscriber_callback_joy(const sensor_msgs::msg::Joy::ConstSharedPtr msg);
     void publish_nav_cmd(const std::string& command);
+    void request_set_lane(bool is_left);
 
     rclcpp::Publisher<steered_drive_msg::msg::SteeredDrive>::SharedPtr publisher_vel;
     rclcpp::Publisher<std_msgs::msg::Empty>::SharedPtr publisher_restart;
     rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr publisher_autonomous;
     rclcpp::Publisher<std_msgs::msg::String>::SharedPtr publisher_nav_cmd;
     rclcpp::Publisher<std_msgs::msg::Empty>::SharedPtr publisher_lane_switch_flag;
+    rclcpp::Client<std_srvs::srv::SetBool>::SharedPtr client_set_lane;
 
     rclcpp::QoS _qos = rclcpp::QoS(10);
 
@@ -44,6 +47,8 @@ private:
     utils::UpEdge upedge_share;
     utils::UpEdge upedge_options;
     utils::UpEdge upedge_cross;
+    utils::UpEdge upedge_circle;
+    utils::UpEdge upedge_rectangles;
     utils::UpEdge upedge_l1;
     utils::UpEdge upedge_r1;
     utils::UpEdge upedge_l2;
