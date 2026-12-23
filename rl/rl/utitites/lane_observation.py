@@ -30,20 +30,21 @@ class LinePrior:
 
 @dataclass
 class ObserverConfig:
-    y_start: int = 200
-    y_end: int = 340
-    y_ref: int = 330
-    max_run_width: int = 45
-    min_run_width: int = 2
-    gate_sigma: float = 3.0
-    gate_margin: float = 15.0
-    ransac_iters: int = 60
-    ransac_thresh: float = 6.0
-    min_inlier_ratio: float = 0.6
-    max_abs_slope: float = 8.0
-    min_init_slope: float = 0.005
-    max_slope_jump: float = 0.8
-    var_x_floor: float = 4.0
+    y_start: int = 200            # ROI の上端の行 [px]
+    y_end: int = 270              # ROI の下端の行 [px]
+    y_ref: int = 260              # x_ref を測る基準の行 [px]
+    max_run_width: int = 45       # 白線とみなす横幅の上限 [px]
+    min_run_width: int = 2        # 白線とみなす横幅の下限 [px]
+    gate_sigma: float = 3.0       # 追跡中に探す範囲: 予測 ± (gate_sigma * σ + gate_margin)
+    gate_margin: float = 15.0     # 同上の余白 [px]
+    ransac_iters: int = 60        # RANSAC の試行回数
+    ransac_thresh: float = 6.0    # RANSAC の当てはまりの許容 [px]
+    min_inlier_ratio: float = 0.6 # 線が見えるはずの行のうち、白線が乗っている割合の下限
+    min_inlier_rows: int = 8      # 白線が乗っている行数の下限
+    max_abs_slope: float = 200.0  # 傾きの大きさの上限
+    min_init_slope: float = 0.002 # 捕まえ始めの傾きの下限（左は負、右は正）
+    max_slope_jump: float = 1.2   # 追跡中に許す傾きの変化
+    var_x_floor: float = 4.0      # 観測の x の分散の下限 [px²]
 
 
 def extract_runs(white_row: np.ndarray):
@@ -71,9 +72,8 @@ class LaneObserver:
             return LineObservation(False), LineObservation(False)
 
         pts = self._run_centers(mask, ys, ye)
-        n_rows = ye - ys
-        left = self._observe_side(pts, prior_left, LEFT, width / 2.0, n_rows)
-        right = self._observe_side(pts, prior_right, RIGHT, width / 2.0, n_rows)
+        left = self._observe_side(pts, prior_left, LEFT, width, ys, ye)
+        right = self._observe_side(pts, prior_right, RIGHT, width, ys, ye)
         return left, right
 
     def _run_centers(self, mask, ys, ye):
@@ -89,8 +89,9 @@ class LaneObserver:
                 points.append((y, 0.5 * (x0 + x1 - 1)))
         return np.array(points, dtype=np.float64).reshape(-1, 2)
 
-    def _observe_side(self, pts, prior, side, center, n_rows):
+    def _observe_side(self, pts, prior, side, width, ys, ye):
         cfg = self.cfg
+        center = width / 2.0
         if len(pts) == 0:
             return LineObservation(False)
         if prior is not None and not np.isfinite(prior.x_ref):
@@ -103,7 +104,7 @@ class LaneObserver:
         else:
             p = pts[pts[:, 1] < center] if side == LEFT else pts[pts[:, 1] >= center]
 
-        min_rows = max(3, int(np.ceil(cfg.min_inlier_ratio * n_rows)))
+        min_rows = max(3, cfg.min_inlier_rows)
         if count_rows(p) < min_rows:
             return LineObservation(False)
 
@@ -121,7 +122,16 @@ class LaneObserver:
         x_ref, slope, var_x, var_slope = fit
         if not self._slope_ok(slope, prior, side):
             return LineObservation(False)
-        return LineObservation(True, x_ref, slope, var_x, var_slope, inlier_rows / n_rows, q)
+        # 分母は探した範囲に線が入る行だけ
+        x_min, x_max = 0.0, width - 1.0
+        if prior is None:
+            x_min, x_max = (x_min, center) if side == LEFT else (center, x_max)
+        x_line = x_ref + slope * (np.arange(ys, ye) - cfg.y_ref)
+        visible_rows = int(np.count_nonzero((x_line >= x_min) & (x_line <= x_max)))
+        inlier_ratio = min(1.0, inlier_rows / max(visible_rows, 1))
+        if inlier_ratio < cfg.min_inlier_ratio:
+            return LineObservation(False)
+        return LineObservation(True, x_ref, slope, var_x, var_slope, inlier_ratio, q)
 
     def _slope_ok(self, slope, prior, side):
         cfg = self.cfg
