@@ -29,6 +29,7 @@ setup(
             'train = rl.train.train:main',
             'lane_observation = rl.utitites.lane_observation_node:main',
             'drive = rl.run.drive:main',
+            'topomap_publisher = rl.utitites.topomap_publisher_node:main',
         ],
     },
 )
