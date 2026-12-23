@@ -26,21 +26,22 @@ class CNNFeatureExtractor(nn.Module):
 
 
 class Actor(nn.Module):
-    def __init__(self, in_channels: int, action_dim: int, hidden_dim: int = 256):
+    def __init__(self, in_channels: int, action_dim: int, vec_dim: int, hidden_dim: int = 256):
         super(Actor, self).__init__()
         
         self.cnn = CNNFeatureExtractor(in_channels, feature_dim=hidden_dim)
+        self.fc = nn.Linear(hidden_dim + vec_dim, hidden_dim) 
         
         self.mean_linear = nn.Linear(hidden_dim, action_dim)
         self.log_std_linear = nn.Linear(hidden_dim, action_dim)
 
     def forward(self, state):
-        features = self.cnn(state)
-        
+        img, vec = state
+        x = torch.cat([self.cnn(img), vec], dim=1)                    # 画像の特徴 + 数値
+        features = F.relu(self.fc(x))
         mean = self.mean_linear(features)
-        log_std = self.log_std_linear(features)
-        log_std = torch.clamp(log_std, LOG_SIG_MIN, LOG_SIG_MAX)
-        
+        log_std = torch.clamp(self.log_std_linear(features), LOG_SIG_MIN, LOG_SIG_MAX)
+
         return mean, log_std
 
     def sample(self, state):
@@ -61,25 +62,27 @@ class Actor(nn.Module):
 
 
 class Critic(nn.Module):
-    def __init__(self, in_channels: int, action_dim: int, hidden_dim: int = 256):
-        super(Critic, self).__init__()
-        
+    def __init__(self, in_channels: int, action_dim: int, vec_dim: int, hidden_dim: int = 256):
+        super().__init__()
+
         self.cnn_q1 = CNNFeatureExtractor(in_channels, feature_dim=hidden_dim)
-        self.fc1_q1 = nn.Linear(hidden_dim + action_dim, hidden_dim)
+        self.fc1_q1 = nn.Linear(hidden_dim + vec_dim + action_dim, hidden_dim)
         self.q1_out = nn.Linear(hidden_dim, 1)
 
         self.cnn_q2 = CNNFeatureExtractor(in_channels, feature_dim=hidden_dim)
-        self.fc1_q2 = nn.Linear(hidden_dim + action_dim, hidden_dim)
+        self.fc1_q2 = nn.Linear(hidden_dim + vec_dim + action_dim, hidden_dim)
         self.q2_out = nn.Linear(hidden_dim, 1)
 
     def forward(self, state, action):
-        feat_q1 = self.cnn_q1(state)
-        sa_q1 = torch.cat([feat_q1, action], dim=1)
+        img, vec = state
+
+        feat_q1 = self.cnn_q1(img)
+        sa_q1 = torch.cat([feat_q1, vec, action], dim=1)
         q1 = F.relu(self.fc1_q1(sa_q1))
         q1 = self.q1_out(q1)
 
-        feat_q2 = self.cnn_q2(state)
-        sa_q2 = torch.cat([feat_q2, action], dim=1)
+        feat_q2 = self.cnn_q2(img)
+        sa_q2 = torch.cat([feat_q2, vec, action], dim=1)
         q2 = F.relu(self.fc1_q2(sa_q2))
         q2 = self.q2_out(q2)
 
